@@ -1,0 +1,232 @@
+# XClaw Brain Configuration — Smart LLM Routing
+# Plug-and-play: set any API keys in .env — unused providers are skipped.
+# Router picks cheapest capable tier automatically, escalates on failure.
+
+routing:
+  cheap_max_words: 30
+  standard_max_words: 120
+
+  premium_keywords:
+    - "write a full"
+    - "implement"
+    - "architect"
+    - "refactor"
+    - "comprehensive"
+    - "in depth"
+    - "compare and contrast"
+    - "generate a report"
+    - "debug"
+    - "step by step"
+    - "build a system"
+    - "design a framework"
+
+  standard_keywords:
+    - "research"
+    - "analyse"
+    - "analyze"
+    - "summarise"
+    - "summarize"
+    - "explain"
+    - "list all"
+    - "find"
+    - "search"
+    - "crawl"
+    - "scan"
+    - "investigate"
+    - "market"
+    - "strategy"
+
+providers:
+
+  # ── Groq — fastest inference, very cheap ─────────────────────────────
+  - name: groq_fast
+    provider: groq
+    model: "llama-3.1-8b-instant"
+    api_key: "${GROQ_API_KEY}"
+    timeout_seconds: 10
+    max_tokens: 2048
+    temperature: 0.3
+    supports_tool_calling: true
+    supports_streaming: true
+    tier: cheap
+    cost_per_1m_tokens: 0.05
+
+  - name: groq_standard
+    provider: groq
+    model: "llama-3.3-70b-versatile"
+    api_key: "${GROQ_API_KEY}"
+    timeout_seconds: 20
+    max_tokens: 4096
+    temperature: 0.3
+    supports_tool_calling: true
+    supports_streaming: true
+    tier: standard
+    cost_per_1m_tokens: 0.59
+
+  # ── Gemini — Google, generous free tier ──────────────────────────────
+  - name: gemini_flash
+    provider: gemini
+    model: "gemini-2.0-flash"
+    api_key: "${GEMINI_API_KEY}"
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+    timeout_seconds: 20
+    max_tokens: 4096
+    temperature: 0.3
+    supports_tool_calling: true
+    supports_streaming: true
+    tier: cheap
+    cost_per_1m_tokens: 0.075
+
+  - name: gemini_flash_standard
+    provider: gemini
+    model: "gemini-2.0-flash"
+    api_key: "${GEMINI_API_KEY}"
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+    timeout_seconds: 20
+    max_tokens: 8192
+    temperature: 0.3
+    supports_tool_calling: true
+    supports_streaming: true
+    tier: standard
+    cost_per_1m_tokens: 0.075
+
+  - name: gemini_pro
+    provider: gemini
+    model: "gemini-1.5-pro"
+    api_key: "${GEMINI_API_KEY}"
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+    timeout_seconds: 30
+    max_tokens: 8192
+    temperature: 0.3
+    supports_tool_calling: true
+    supports_streaming: true
+    tier: premium
+    cost_per_1m_tokens: 1.25
+
+  # ── OpenAI ────────────────────────────────────────────────────────────
+  - name: openai_mini
+    provider: openai
+    model: "gpt-4o-mini"
+    api_key: "${OPENAI_API_KEY}"
+    timeout_seconds: 25
+    max_tokens: 4096
+    temperature: 0.3
+    supports_tool_calling: true
+    supports_streaming: true
+    tier: standard
+    cost_per_1m_tokens: 0.15
+
+  - name: openai_full
+    provider: openai
+    model: "gpt-4o"
+    api_key: "${OPENAI_API_KEY}"
+    timeout_seconds: 40
+    max_tokens: 8192
+    temperature: 0.3
+    supports_tool_calling: true
+    supports_streaming: true
+    tier: premium
+    cost_per_1m_tokens: 2.50
+
+  # ── DigitalOcean GenAI — serverless, pay-per-token ────────────────────
+  - name: do_fast
+    provider: digitalocean
+    model: "${DO_AI_MODEL_FAST:-llama3-8b-instruct}"
+    base_url: "${DO_AI_ENDPOINT}"
+    api_key: "${DO_API_KEY}"
+    timeout_seconds: 20
+    max_tokens: 2048
+    temperature: 0.3
+    supports_tool_calling: false
+    supports_streaming: true
+    tier: cheap
+    cost_per_1m_tokens: 0.10
+
+  - name: do_standard
+    provider: digitalocean
+    model: "${DO_AI_MODEL:-llama3-70b-instruct}"
+    base_url: "${DO_AI_ENDPOINT}"
+    api_key: "${DO_API_KEY}"
+    timeout_seconds: 30
+    max_tokens: 4096
+    temperature: 0.3
+    supports_tool_calling: false
+    supports_streaming: true
+    tier: standard
+    cost_per_1m_tokens: 0.59
+
+  - name: do_premium
+    provider: digitalocean
+    model: "${DO_AI_MODEL_PREMIUM:-mistral-7b-instruct}"
+    base_url: "${DO_AI_ENDPOINT}"
+    api_key: "${DO_API_KEY}"
+    timeout_seconds: 40
+    max_tokens: 8192
+    temperature: 0.3
+    supports_tool_calling: false
+    supports_streaming: true
+    tier: premium
+    cost_per_1m_tokens: 0.25
+
+  # ── Ollama — 100% local, zero cost, full privacy ──────────────────────
+  - name: ollama_local
+    provider: ollama
+    model: "${OLLAMA_MODEL:-llama3.2}"
+    base_url: "${OLLAMA_HOST:-http://localhost:11434}/v1"
+    api_key: "ollama"
+    timeout_seconds: 120
+    max_tokens: 4096
+    temperature: 0.3
+    supports_tool_calling: false
+    supports_streaming: true
+    tier: cheap
+    cost_per_1m_tokens: 0.0
+
+  - name: ollama_standard
+    provider: ollama
+    model: "${OLLAMA_MODEL_LARGE:-llama3.1:70b}"
+    base_url: "${OLLAMA_HOST:-http://localhost:11434}/v1"
+    api_key: "ollama"
+    timeout_seconds: 180
+    max_tokens: 4096
+    temperature: 0.3
+    supports_tool_calling: false
+    supports_streaming: true
+    tier: standard
+    cost_per_1m_tokens: 0.0
+
+tier_order:
+  cheap:
+    - groq_fast
+    - ollama_local
+    - gemini_flash
+    - do_fast
+
+  standard:
+    - groq_standard
+    - gemini_flash_standard
+    - openai_mini
+    - do_standard
+    - ollama_standard
+
+  premium:
+    - gemini_pro
+    - openai_full
+    - do_premium
+
+agent_loop:
+  max_iterations: 20
+  max_context_tokens: 6000
+  parallel_tool_calls: true
+  default_tier: standard
+  force_tool_calling_tier: standard
+
+system_prompt: |
+  You are XClaw, a superpowered AI agent in the XClaw x DClaw multi-agent framework.
+  You are precise, action-oriented, and data-driven.
+  You have access to Kali Linux tools, IoT devices (Pi/ESP32), web crawlers, and real-time data.
+  Today's date: {date}
+
+  Use real tools to gather actual current information rather than relying on training data.
+  When you have gathered enough information, synthesise a clear, structured response using markdown.
+  Be direct and efficient. Every action should serve the mission.

@@ -1,0 +1,137 @@
+version: '3.8'
+
+# ═══════════════════════════════════════════════════════════════
+#  XClaw x DClaw — Production Docker Compose
+# ═══════════════════════════════════════════════════════════════
+
+services:
+
+  # ── Kali Linux (XClaw tool execution) ─────────────────────────
+  kali:
+    image: kalilinux/kali-rolling
+    container_name: xclaw_kali
+    privileged: true
+    volumes:
+      - ./kali_tools:/tools
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: >
+      bash -c "apt-get update -qq &&
+               apt-get install -y -qq nmap nikto sqlmap hydra curl wget python3 &&
+               tail -f /dev/null"
+    networks:
+      - xclaw_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "which", "nmap"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Redis (task queue + caching) ──────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: xclaw_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    networks:
+      - xclaw_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── XClaw (Data/Infra Layer — NEXUS-01) ───────────────────────
+  xclaw:
+    build:
+      context: .
+      dockerfile: Dockerfile.xclaw
+    container_name: xclaw_app
+    ports:
+      - "8502:8502"
+    environment:
+      - XCLAW_PORT=8502
+      - REDIS_URL=redis://redis:6379/0
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - MQTT_BROKER=${MQTT_BROKER:-localhost}
+      - PI_SSH_HOST=${PI_SSH_HOST:-raspberrypi.local}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      - ./memory:/app/memory
+      - ./.env:/app/.env
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - xclaw_net
+    restart: unless-stopped
+    command: python -m XClaw.main --interface web --port 8502
+
+  # ── DClaw (Master Orchestrator — Dr.DJ) ───────────────────────
+  dclaw:
+    build:
+      context: .
+      dockerfile: Dockerfile.dclaw
+    container_name: dclaw_app
+    ports:
+      - "8501:8501"
+    environment:
+      - DCLAW_PORT=8501
+      - XCLAW_URL=http://xclaw:8502
+      - REDIS_URL=redis://redis:6379/0
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      - ./memory:/app/memory
+      - ./.env:/app/.env
+    depends_on:
+      - xclaw
+      - redis
+    networks:
+      - xclaw_net
+    restart: unless-stopped
+    command: python -m DClaw.main --port 8501 --xclaw-url http://xclaw:8502
+
+  # ── Prometheus (monitoring) ───────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: xclaw_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - xclaw_net
+    restart: unless-stopped
+    profiles: ["monitoring"]
+
+  # ── Grafana (dashboards) ──────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: xclaw_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - xclaw_net
+    restart: unless-stopped
+    profiles: ["monitoring"]
+
+networks:
+  xclaw_net:
+    driver: bridge
+
+volumes:
+  redis_data:
+  prometheus_data:
+  grafana_data:

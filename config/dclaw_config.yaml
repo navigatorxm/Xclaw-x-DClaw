@@ -1,0 +1,17 @@
+orchestrator:
+  name: DClaw
+  manager: "Dr.DJ"
+  subagent_count: 10
+  delegation_endpoints:
+    - xclaw: "http://localhost:8000"
+
+swarm:
+  proliferation_factor: 2  # Double on complex tasks
+
+tools:
+  enabled: ["research", "analysis", "execution"]
+
+dashboard:
+  port: 8501
+  auth_key: "dclaw_admin_secret"
+

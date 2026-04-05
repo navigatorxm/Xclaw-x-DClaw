@@ -1,0 +1,23 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# System deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl git build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python deps
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# App code
+COPY . .
+RUN pip install -e . --no-deps
+
+# Memory dir
+RUN mkdir -p memory/logs
+
+EXPOSE 8502
+
+CMD ["python", "-m", "XClaw.main", "--interface", "web", "--port", "8502"]

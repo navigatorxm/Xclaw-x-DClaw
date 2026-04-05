@@ -1,0 +1,3 @@
+2026-03-31 00:06:51,125 [INFO] __main__: [DClaw] Memory initialized
+2026-03-31 00:06:54,804 [INFO] httpx: HTTP Request: GET http://localhost:8502/api/status "HTTP/1.1 200 OK"
+2026-03-31 00:06:54,804 [INFO] __main__: [DClaw] XClaw connected at http://localhost:8502

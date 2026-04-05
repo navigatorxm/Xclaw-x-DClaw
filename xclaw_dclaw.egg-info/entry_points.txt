@@ -1,0 +1,3 @@
+[console_scripts]
+dclaw = DClaw.main:main
+xclaw = XClaw.main:main

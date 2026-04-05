@@ -1,0 +1,10 @@
+2026-03-31 00:04:22,739 [INFO] XClaw.brain.llm_router: [router] loaded 12 providers across 3 tiers
+2026-03-31 00:04:22,741 [INFO] XClaw.agents.tools: [tools] registered 7 built-in tools
+2026-03-31 00:04:22,743 [INFO] __main__: XClaw v1.0 starting — interface: web
+2026-03-31 00:04:22,743 [INFO] __main__: LLM providers available: ['ollama']
+2026-03-31 00:04:22,743 [INFO] __main__: Tools registered: ['web_search', 'web_crawl', 'kali_tool', 'iot_send', 'pi_ssh', 'research_summary', 'memory_recall']
+2026-03-31 00:05:53,230 [INFO] XClaw.brain.llm_router: [router] loaded 12 providers across 3 tiers
+2026-03-31 00:05:53,230 [INFO] XClaw.agents.tools: [tools] registered 7 built-in tools
+2026-03-31 00:05:53,230 [INFO] __main__: XClaw v1.0 starting — interface: web
+2026-03-31 00:05:53,230 [INFO] __main__: LLM providers available: ['ollama']
+2026-03-31 00:05:53,230 [INFO] __main__: Tools registered: ['web_search', 'web_crawl', 'kali_tool', 'iot_send', 'pi_ssh', 'research_summary', 'memory_recall']

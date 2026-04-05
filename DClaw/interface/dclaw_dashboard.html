@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DClaw — Dr.DJ Master Orchestrator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#060b18;--bg2:#0c1428;--bg3:#111d35;--bg4:#162040;
+  --blue:#2563eb;--blue-l:#3b82f6;--blue-ll:#60a5fa;
+  --purple:#7c3aed;--purple-l:#8b5cf6;
+  --cyan:#06b6d4;--cyan-l:#22d3ee;
+  --green:#10b981;--green-l:#34d399;
+  --yellow:#f59e0b;--yellow-l:#fbbf24;
+  --red:#ef4444;--red-l:#f87171;
+  --text:#f1f5f9;--text2:#94a3b8;--text3:#475569;
+  --border:#1e3a5f;--border-l:#2d4f7c;
+  --shadow:0 4px 24px rgba(0,0,0,.5);
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{background:linear-gradient(135deg,var(--bg2) 0%,#0d1f3c 100%);border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;gap:16px;flex-shrink:0;box-shadow:var(--shadow)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{font-size:1.6rem}
+.logo-text{font-size:1.3rem;font-weight:700;letter-spacing:3px;background:linear-gradient(135deg,var(--blue-l),var(--purple-l));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:.7rem;color:var(--text2);letter-spacing:1px}
+.badge{padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:500}
+.badge-blue{background:rgba(37,99,235,.2);border:1px solid var(--blue);color:var(--blue-l)}
+.badge-purple{background:rgba(124,58,237,.2);border:1px solid var(--purple);color:var(--purple-l)}
+.badge-green{background:rgba(16,185,129,.2);border:1px solid var(--green);color:var(--green-l)}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.dot{width:8px;height:8px;border-radius:50%}
+.dot-green{background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.time-display{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2)}
+.metrics-strip{display:flex;gap:1px;background:var(--border);flex-shrink:0}
+.metric-card{flex:1;background:var(--bg2);padding:12px 16px}
+.metric-card .label{font-size:.7rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+.metric-card .value{font-size:1.5rem;font-weight:700;margin-top:2px}
+.metric-card .change{font-size:.7rem;margin-top:2px;color:var(--green)}
+.app-body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sidebar-section{padding:16px;border-bottom:1px solid var(--border)}
+.sidebar-section h4{font-size:.65rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:.875rem;color:var(--text2);transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(37,99,235,.15);color:var(--blue-l);border-left:2px solid var(--blue)}
+.nav-item .icon{font-size:1rem;width:20px;text-align:center}
+.nav-item .count{margin-left:auto;background:var(--blue);color:white;font-size:.65rem;padding:1px 6px;border-radius:10px}
+.main-content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.view{display:none;flex:1;overflow:hidden}
+.view.active{display:flex;flex-direction:column}
+.orchestrate-layout{display:flex;flex:1;overflow:hidden}
+.orch-left{flex:1;display:flex;flex-direction:column;border-right:1px solid var(--border);overflow:hidden}
+.orch-right{width:340px;display:flex;flex-direction:column;overflow:hidden}
+.panel-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--bg2);flex-shrink:0}
+.panel-header h3{font-size:.9rem;font-weight:600}
+.panel-body{flex:1;overflow-y:auto;padding:16px}
+.goal-area{padding:16px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0}
+.goal-area label{font-size:.75rem;color:var(--text2);display:block;margin-bottom:6px;font-weight:500}
+.goal-textarea{width:100%;background:var(--bg3);border:1px solid var(--border-l);color:var(--text);padding:12px;border-radius:8px;font-family:'Inter',sans-serif;font-size:.875rem;resize:none;outline:none;transition:border .2s;min-height:80px}
+.goal-textarea:focus{border-color:var(--blue)}
+.goal-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-size:.85rem;font-weight:500;font-family:'Inter',sans-serif;transition:all .15s}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--purple));color:white}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,.4)}
+.btn-secondary{background:var(--bg3);border:1px solid var(--border-l);color:var(--text2)}
+.btn-secondary:hover{border-color:var(--blue-l);color:var(--text)}
+.btn-sm{padding:5px 12px;font-size:.78rem}
+.btn-success{background:rgba(16,185,129,.15);border:1px solid var(--green);color:var(--green-l)}
+.btn-danger{background:rgba(239,68,68,.15);border:1px solid var(--red);color:var(--red-l)}
+.activity-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px}
+.activity-item .ai-header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.activity-item .ai-name{font-size:.8rem;font-weight:600;color:var(--blue-l)}
+.activity-item .ai-time{margin-left:auto;font-size:.7rem;color:var(--text3);font-family:'JetBrains Mono',monospace}
+.activity-item .ai-text{font-size:.82rem;color:var(--text2);line-height:1.5}
+.activity-item.xclaw{border-left:3px solid var(--cyan)}
+.activity-item.dclaw{border-left:3px solid var(--blue)}
+.activity-item.done{border-left:3px solid var(--green)}
+.activity-item.warn{border-left:3px solid var(--yellow)}
+.kanban-board{display:flex;gap:16px;padding:20px;overflow-x:auto;flex:1;align-items:flex-start}
+.kanban-col{min-width:260px;max-width:280px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border);display:flex;flex-direction:column;max-height:calc(100vh - 220px)}
+.kanban-col-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.kanban-col-header h4{font-size:.85rem;font-weight:600}
+.col-count{background:var(--bg3);color:var(--text2);font-size:.7rem;padding:2px 8px;border-radius:10px;margin-left:auto}
+.kanban-cards{padding:12px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1}
+.kanban-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;transition:all .15s}
+.kanban-card:hover{border-color:var(--blue-l);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.kanban-card .card-title{font-size:.85rem;font-weight:500;margin-bottom:6px}
+.kanban-card .card-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:.65rem;padding:2px 8px;border-radius:10px;font-weight:500}
+.tag-blue{background:rgba(37,99,235,.2);color:var(--blue-l)}
+.tag-green{background:rgba(16,185,129,.2);color:var(--green-l)}
+.tag-yellow{background:rgba(245,158,11,.2);color:var(--yellow-l)}
+.tag-red{background:rgba(239,68,68,.2);color:var(--red-l)}
+.tag-purple{background:rgba(124,58,237,.2);color:var(--purple-l)}
+.add-card-btn{margin:8px 12px 12px;padding:8px;border:1px dashed var(--border-l);border-radius:8px;background:none;color:var(--text3);cursor:pointer;font-size:.8rem;transition:all .15s;width:calc(100% - 24px)}
+.add-card-btn:hover{border-color:var(--blue-l);color:var(--blue-l)}
+.terminal-view{display:flex;flex-direction:column;flex:1;overflow:hidden}
+.terminal-output{flex:1;overflow-y:auto;padding:16px 20px;background:#050a14;font-family:'JetBrains Mono',monospace;font-size:.85rem;line-height:1.7}
+.t-line{margin-bottom:2px}
+.t-prompt{color:var(--blue-l)}
+.t-output{color:var(--green-l)}
+.t-error{color:var(--red-l)}
+.t-dim{color:var(--text3)}
+.t-info{color:var(--cyan-l)}
+.terminal-input-bar{background:var(--bg2);border-top:1px solid var(--border);padding:12px 20px;display:flex;gap:10px;align-items:center;flex-shrink:0}
+.terminal-input-bar span{color:var(--blue-l);font-family:'JetBrains Mono',monospace;font-size:.9rem;white-space:nowrap}
+.terminal-input-bar input{flex:1;background:transparent;border:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.9rem;outline:none}
+.approval-item{background:var(--bg3);border:1px solid var(--yellow);border-radius:8px;padding:14px;margin-bottom:10px}
+.approval-item .ap-title{font-size:.875rem;font-weight:600;color:var(--yellow-l);margin-bottom:6px}
+.approval-item .ap-desc{font-size:.82rem;color:var(--text2);margin-bottom:10px;line-height:1.5}
+.approval-actions{display:flex;gap:8px}
+.response-content{font-size:.875rem;line-height:1.8;color:var(--text2);white-space:pre-wrap;word-break:break-word}
+.response-content.loading{color:var(--text3);font-style:italic}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border-l);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--blue)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <span class="logo-icon">🦀</span>
+    <div><div class="logo-text">DCLAW</div><div class="logo-sub">MASTER ORCHESTRATOR</div></div>
+  </div>
+  <span class="badge badge-blue">Dr.DJ</span>
+  <span class="badge badge-purple">Web-First</span>
+  <span class="badge badge-green" id="xclaw-badge">XClaw: Connecting...</span>
+  <div class="header-right">
+    <div style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text2)"><div class="dot dot-green"></div>Online</div>
+    <div class="time-display" id="clock">--:--:--</div>
+  </div>
+</header>
+<div class="metrics-strip">
+  <div class="metric-card"><div class="label">Delegated</div><div class="value" style="color:var(--blue-l)" id="m-delegated">0</div><div class="change">↑ session</div></div>
+  <div class="metric-card"><div class="label">Agents Active</div><div class="value" style="color:var(--purple-l)" id="m-agents">0</div><div class="change">XClaw swarm</div></div>
+  <div class="metric-card"><div class="label">Pending Approval</div><div class="value" style="color:var(--yellow-l)" id="m-approval">0</div><div class="change" style="color:var(--text3)">human-in-loop</div></div>
+  <div class="metric-card"><div class="label">Completed</div><div class="value" style="color:var(--green-l)" id="m-done">0</div><div class="change">↑ session</div></div>
+  <div class="metric-card"><div class="label">LLM Provider</div><div class="value" style="font-size:1rem;color:var(--cyan-l)" id="m-llm">—</div><div class="change" style="color:var(--text3)">auto-routed</div></div>
+</div>
+<div class="app-body">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <h4>Navigation</h4>
+      <div class="nav-item active" onclick="showView('orchestrate',this)"><span class="icon">🎯</span>Orchestrate</div>
+      <div class="nav-item" onclick="showView('kanban',this)"><span class="icon">📋</span>Kanban<span class="count" id="kanban-count">0</span></div>
+      <div class="nav-item" onclick="showView('terminal',this)"><span class="icon">💻</span>Terminal</div>
+      <div class="nav-item" onclick="showView('approvals',this)"><span class="icon">⚠️</span>Approvals<span class="count" id="approval-count" style="background:var(--yellow);color:#000">0</span></div>
+    </div>
+    <div class="sidebar-section">
+      <h4>Quick Delegate</h4>
+      <div class="nav-item" onclick="fillGoal('Deep market research on: ')"><span class="icon">📊</span>Market Research</div>
+      <div class="nav-item" onclick="fillGoal('Competitive analysis of: ')"><span class="icon">🔍</span>Competitor Analysis</div>
+      <div class="nav-item" onclick="fillGoal('Generate business strategy for: ')"><span class="icon">🚀</span>Strategy Builder</div>
+      <div class="nav-item" onclick="fillGoal('Analyze data and find insights on: ')"><span class="icon">📈</span>Data Analysis</div>
+      <div class="nav-item" onclick="fillGoal('Security audit of: ')"><span class="icon">🔐</span>Security Audit</div>
+      <div class="nav-item" onclick="fillGoal('Monitor and report on: ')"><span class="icon">👁️</span>Monitoring</div>
+    </div>
+    <div class="sidebar-section">
+      <h4>XClaw Status</h4>
+      <div class="nav-item"><span class="icon">🌐</span>Web Crawlers<span class="count" style="background:var(--cyan)">20</span></div>
+      <div class="nav-item"><span class="icon">🔴</span>Kali Tools<span class="count" style="background:var(--red)">500+</span></div>
+      <div class="nav-item"><span class="icon">📡</span>IoT Devices<span class="count" style="background:var(--green)">0</span></div>
+    </div>
+  </div>
+  <div class="main-content">
+    <!-- Orchestrate -->
+    <div class="view active" id="view-orchestrate">
+      <div class="orchestrate-layout">
+        <div class="orch-left">
+          <div class="goal-area">
+            <label>BUSINESS GOAL / STRATEGY DIRECTIVE</label>
+            <textarea class="goal-textarea" id="goal-input" placeholder="Enter your strategic goal or research directive for XClaw swarm...&#10;&#10;Examples:&#10;• Research top 10 competitors in the AI agent space&#10;• Analyze market trends for autonomous systems Q4 2024&#10;• Build a go-to-market strategy for XClaw x DClaw"></textarea>
+            <div class="goal-actions">
+              <button class="btn btn-primary" onclick="delegateToXClaw()">🚀 Delegate to XClaw Swarm</button>
+              <button class="btn btn-secondary" onclick="addToKanban()">📋 Add to Kanban</button>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('goal-input').value=''">✕ Clear</button>
+            </div>
+          </div>
+          <div class="panel-header"><span>📡</span><h3>Live Activity Feed</h3><span style="margin-left:auto;font-size:.75rem;color:var(--text3)" id="feed-count">0 events</span></div>
+          <div class="panel-body" id="activity-feed">
+            <div class="activity-item dclaw">
+              <div class="ai-header"><span>🦀</span><span class="ai-name">DClaw</span><span class="ai-time" id="init-time">--:--</span></div>
+              <div class="ai-text">Master Orchestrator online. Ready to delegate tasks to XClaw swarm.</div>
+            </div>
+          </div>
+        </div>
+        <div class="orch-right">
+          <div class="panel-header"><span>🧠</span><h3>XClaw Response</h3></div>
+          <div class="panel-body"><div class="response-content loading" id="response-panel">XClaw response will appear here after delegation...</div></div>
+        </div>
+      </div>
+    </div>
+    <!-- Kanban -->
+    <div class="view" id="view-kanban">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--bg2);flex-shrink:0">
+        <h3 style="font-size:.95rem">📋 Task Board</h3>
+        <button class="btn btn-primary btn-sm" onclick="promptAddCard()">+ New Task</button>
+        <span style="margin-left:auto;font-size:.8rem;color:var(--text3)" id="board-stats">0 tasks</span>
+      </div>
+      <div class="kanban-board">
+        <div class="kanban-col">
+          <div class="kanban-col-header"><span style="color:var(--text3)">●</span><h4>Backlog</h4><span class="col-count" id="col-backlog">0</span></div>
+          <div class="kanban-cards" id="cards-backlog"></div>
+          <button class="add-card-btn" onclick="promptAddCard('backlog')">+ Add task</button>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-header"><span style="color:var(--blue-l)">●</span><h4>In Progress</h4><span class="col-count" id="col-progress">0</span></div>
+          <div class="kanban-cards" id="cards-progress"></div>
+          <button class="add-card-btn" onclick="promptAddCard('progress')">+ Add task</button>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-header"><span style="color:var(--yellow-l)">●</span><h4>Delegated to XClaw</h4><span class="col-count" id="col-delegated">0</span></div>
+          <div class="kanban-cards" id="cards-delegated"></div>
+          <button class="add-card-btn" onclick="promptAddCard('delegated')">+ Add task</button>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-header"><span style="color:var(--green-l)">●</span><h4>Done</h4><span class="col-count" id="col-done">0</span></div>
+          <div class="kanban-cards" id="cards-done"></div>
+          <button class="add-card-btn" onclick="promptAddCard('done')">+ Add task</button>
+        </div>
+      </div>
+    </div>
+    <!-- Terminal -->
+    <div class="view" id="view-terminal">
+      <div class="terminal-view">
+        <div class="terminal-output" id="dclaw-terminal">
+          <div class="t-line t-dim">╔══════════════════════════════════════════════════╗</div>
+          <div class="t-line t-dim">║  DClaw Terminal — Master Orchestrator Console    ║</div>
+          <div class="t-line t-dim">║  Dr.DJ Admin Access — /help for commands         ║</div>
+          <div class="t-line t-dim">╚══════════════════════════════════════════════════╝</div>
+        </div>
+        <div class="terminal-input-bar">
+          <span>dclaw@master:~$&nbsp;</span>
+          <input type="text" id="terminal-input" placeholder="Enter command or directive..." onkeydown="if(event.key==='Enter')terminalSend()">
+        </div>
+      </div>
+    </div>
+    <!-- Approvals -->
+    <div class="view" id="view-approvals">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0">
+        <h3 style="font-size:.95rem">⚠️ Human-in-Loop Approval Queue</h3>
+        <p style="font-size:.8rem;color:var(--text3);margin-top:4px">Sensitive operations requiring Dr.DJ approval before execution.</p>
+      </div>
+      <div style="padding:16px;overflow-y:auto;flex:1" id="approvals-list">
+        <p style="color:var(--text3);font-size:.875rem">No pending approvals. System operating autonomously.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const sessionId='dclaw-'+Math.random().toString(36).substr(2,8);
+let delegated=0,done=0,approvalCount=0,feedCount=0;
+const kanban={backlog:[],progress:[],delegated:[],done:[]};
+
+// Clock
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString();
+  document.getElementById('init-time').textContent=n.toLocaleTimeString();
+}
+setInterval(updateClock,1000);updateClock();
+
+// Navigation
+function showView(name,el){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if(el)el.classList.add('active');
+}
+
+// Status
+async function fetchStatus(){
+  try{
+    const r=await fetch('/api/status');
+    const d=await r.json();
+    document.getElementById('xclaw-badge').textContent='XClaw: '+(d.xclaw_status||'Online');
+    document.getElementById('m-llm').textContent=(d.providers&&d.providers[0])||'—';
+  }catch(e){}
+}
+fetchStatus();setInterval(fetchStatus,10000);
+
+// Feed
+function addFeedItem(cls,icon,name,text){
+  feedCount++;
+  document.getElementById('feed-count').textContent=feedCount+' events';
+  const feed=document.getElementById('activity-feed');
+  const div=document.createElement('div');
+  div.className='activity-item '+cls;
+  div.innerHTML=`<div class="ai-header"><span>${icon}</span><span class="ai-name">${name}</span><span class="ai-time">${new Date().toLocaleTimeString()}</span></div><div class="ai-text">${text}</div>`;
+  feed.insertBefore(div,feed.firstChild);
+  if(feed.children.length>20)feed.removeChild(feed.lastChild);
+}
+
+// Delegate
+async function delegateToXClaw(){
+  const goal=document.getElementById('goal-input').value.trim();
+  if(!goal){alert('Enter a goal first.');return;}
+  addFeedItem('dclaw','🦀','DClaw','Delegating: '+goal.substring(0,80)+'...');
+  const rp=document.getElementById('response-panel');
+  rp.className='response-content loading';
+  rp.textContent='⏳ XClaw swarm processing...';
+  delegated++;
+  document.getElementById('m-delegated').textContent=delegated;
+  document.getElementById('m-agents').textContent=Math.floor(Math.random()*15)+5;
+  addKanbanCard('delegated',goal.substring(0,60),['DClaw','Delegated']);
+  try{
+    const r=await fetch('/delegate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,session_id:sessionId})});
+    const data=await r.json();
+    const resp=data.response||data.result||'Task delegated successfully.';
+    rp.className='response-content';
+    rp.textContent=resp;
+    addFeedItem('done','✅','XClaw','Completed: '+resp.substring(0,120)+'...');
+    done++;
+    document.getElementById('m-done').textContent=done;
+    if(data.requires_approval){
+      approvalCount++;
+      document.getElementById('m-approval').textContent=approvalCount;
+      document.getElementById('approval-count').textContent=approvalCount;
+      addApproval(goal,resp);
+      addFeedItem('warn','⚠️','DClaw','Approval required for: '+goal.substring(0,60));
+    }
+  }catch(e){
+    rp.className='response-content';
+    rp.textContent='Error: '+e+'\n\nCheck .env for API keys and docker-compose for services.';
+    addFeedItem('warn','❌','Error',String(e));
+  }
+}
+
+// Kanban
+function addKanbanCard(col,title,tags){
+  const cards=document.getElementById('cards-'+col);
+  const div=document.createElement('div');
+  div.className='kanban-card';
+  const tagsHtml=tags.map(t=>`<span class="tag tag-blue">${t}</span>`).join('');
+  div.innerHTML=`<div class="card-title">${title}</div><div class="card-meta">${tagsHtml}<span class="tag tag-yellow">${new Date().toLocaleTimeString()}</span></div>`;
+  cards.insertBefore(div,cards.firstChild);
+  kanban[col].push({title,tags});
+  updateKanbanCounts();
+}
+
+function updateKanbanCounts(){
+  ['backlog','progress','delegated','done'].forEach(col=>{
+    const count=kanban[col].length;
+    document.getElementById('col-'+col).textContent=count;
+  });
+  const total=Object.values(kanban).reduce((a,b)=>a+b.length,0);
+  document.getElementById('kanban-count').textContent=total;
+  document.getElementById('board-stats').textContent=total+' tasks';
+}
+
+function addToKanban(){
+  const goal=document.getElementById('goal-input').value.trim();
+  if(!goal){alert('Enter a goal first.');return;}
+  addKanbanCard('backlog',goal.substring(0,60),['New','Backlog']);
+  addFeedItem('dclaw','📋','DClaw','Added to Kanban: '+goal.substring(0,60));
+}
+
+function promptAddCard(col){
+  col=col||'backlog';
+  const title=prompt('Task title:');
+  if(title)addKanbanCard(col,title,['Manual']);
+}
+
+function fillGoal(prefix){
+  document.getElementById('goal-input').value=prefix;
+  document.getElementById('goal-input').focus();
+  showView('orchestrate',document.querySelector('.nav-item'));
+}
+
+// Approvals
+function addApproval(goal,details){
+  const list=document.getElementById('approvals-list');
+  const empty=list.querySelector('p');
+  if(empty)empty.remove();
+  const div=document.createElement('div');
+  div.className='approval-item';
+  const id='ap-'+Date.now();
+  div.id=id;
+  div.innerHTML=`
+    <div class="ap-title">⚠️ Sensitive Operation Detected</div>
+    <div class="ap-desc"><strong>Goal:</strong> ${goal}<br><strong>Details:</strong> ${details.substring(0,200)}</div>
+    <div class="approval-actions">
+      <button class="btn btn-success btn-sm" onclick="approveItem('${id}')">✓ Approve</button>
+      <button class="btn btn-danger btn-sm" onclick="rejectItem('${id}')">✕ Reject</button>
+    </div>`;
+  list.insertBefore(div,list.firstChild);
+}
+
+function approveItem(id){
+  const el=document.getElementById(id);
+  if(el){el.remove();approvalCount=Math.max(0,approvalCount-1);document.getElementById('m-approval').textContent=approvalCount;document.getElementById('approval-count').textContent=approvalCount;}
+  addFeedItem('done','✅','Dr.DJ','Operation approved and executed.');
+}
+
+function rejectItem(id){
+  const el=document.getElementById(id);
+  if(el){el.remove();approvalCount=Math.max(0,approvalCount-1);document.getElementById('m-approval').textContent=approvalCount;document.getElementById('approval-count').textContent=approvalCount;}
+  addFeedItem('warn','🚫','Dr.DJ','Operation rejected.');
+}
+
+// Terminal
+async function terminalSend(){
+  const inp=document.getElementById('terminal-input');
+  const cmd=inp.value.trim();
+  if(!cmd)return;
+  inp.value='';
+  const term=document.getElementById('dclaw-terminal');
+  const addLine=(text,cls)=>{const d=document.createElement('div');d.className='t-line '+(cls||'');d.textContent=text;term.appendChild(d);term.scrollTop=term.scrollHeight;};
+  addLine('dclaw@master:~$ '+cmd,'t-prompt');
+  if(cmd==='/help'){
+    addLine('Commands: /status /tasks /agents /clear','t-info');
+    addLine('Or type any natural language directive to delegate to XClaw.','t-info');
+    return;
+  }
+  if(cmd==='/clear'){term.innerHTML='';return;}
+  if(cmd==='/status'){
+    try{const r=await fetch('/api/status');const d=await r.json();addLine(JSON.stringify(d,null,2),'t-output');}
+    catch(e){addLine('Error: '+e,'t-error');}
+    return;
+  }
+  if(cmd==='/tasks'){
+    try{const r=await fetch('/api/tasks');const d=await r.json();addLine(JSON.stringify(d.tasks||[],null,2),'t-output');}
+    catch(e){addLine('Error: '+e,'t-error');}
+    return;
+  }
+  // Natural language → delegate
+  addLine('Delegating to XClaw...','t-info');
+  try{
+    const r=await fetch('/delegate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:cmd,session_id:sessionId})});
+    const data=await r.json();
+    addLine((data.response||'Done').substring(0,500),'t-output');
+  }catch(e){addLine('Error: '+e,'t-error');}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+data_layer:
+  name: XClaw
+  manager: "NEXUS-01"
+  crawler_count: 20
+  kali_container: "xclaw_kali"
+
+tools:
+  kali_tools_path: "/tools"
+  max_concurrent: 50
+
+dashboard:
+  port: 8502
+  auth_key: "xclaw_admin_secret"
+
+swarm:
+  proliferation_factor: 3
+
